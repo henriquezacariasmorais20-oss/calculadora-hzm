@@ -1,0 +1,705 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Calculadora Retrô — ET-80</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: JetBrains Mono para visor LCD e Inter para rótulos retrô -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Reset e otimizações para toque em celular */
+        * {
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #d6d3cd;
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.4) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(0, 0, 0, 0.08) 0%, transparent 50%);
+            min-height: 100dvh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        /* Chassi / Corpo da calculadora inspirada na Braun ET66 / Casio */
+        .calc-chassis {
+            background: linear-gradient(145deg, #2f3134, #222426);
+            box-shadow: 
+                0 25px 50px -12px rgba(0, 0, 0, 0.45),
+                0 8px 16px rgba(0, 0, 0, 0.3),
+                inset 0 2px 3px rgba(255, 255, 255, 0.12),
+                inset 0 -4px 8px rgba(0, 0, 0, 0.5);
+            border: 1px solid #18191b;
+            border-radius: 26px;
+            width: 100%;
+            max-width: 380px;
+            padding: 22px 18px 24px;
+            position: relative;
+        }
+
+        /* Textura sutil de plástico fosco */
+        .calc-chassis::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 26px;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.04'/%3E%3C/svg%3E");
+            pointer-events: none;
+        }
+
+        /* Painel Solar Decorativo Retrô */
+        .solar-panel {
+            background: linear-gradient(90deg, #2a1c17 0%, #3d2820 50%, #2a1c17 100%);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.8), 0 1px 0 rgba(255,255,255,0.1);
+            border: 1px solid #151618;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1px;
+            padding: 1px;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .solar-cell {
+            background: linear-gradient(180deg, rgba(84, 52, 40, 0.7) 0%, rgba(46, 28, 22, 0.9) 100%);
+        }
+
+        /* Moldura afundada do visor LCD */
+        .lcd-bezel {
+            background: #1a1b1d;
+            border-radius: 14px;
+            padding: 10px;
+            box-shadow: 
+                inset 0 4px 10px rgba(0, 0, 0, 0.8),
+                0 1px 0 rgba(255, 255, 255, 0.08);
+            margin-bottom: 22px;
+        }
+
+        /* Visor Digital estilo LCD Retrô Verde-Oliva/Acinzentado */
+        .lcd-screen {
+            font-family: 'JetBrains Mono', monospace;
+            background: linear-gradient(180deg, #9da98f 0%, #a8b499 45%, #99a58b 100%);
+            border-radius: 8px;
+            padding: 12px 14px;
+            min-height: 92px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 
+                inset 0 3px 8px rgba(0, 0, 0, 0.28),
+                inset 0 0 15px rgba(45, 56, 36, 0.15);
+            color: #1c2218;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #7d8870;
+        }
+
+        /* Efeito de brilho de vidro sutil no visor */
+        .lcd-screen::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40%;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 100%);
+            pointer-events: none;
+        }
+
+        .lcd-text {
+            text-shadow: 1px 1px 0 rgba(28, 34, 24, 0.15);
+        }
+
+        /* Botões Físicos 3D Retrô */
+        .retro-btn {
+            position: relative;
+            border: none;
+            border-radius: 14px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 700;
+            font-size: 1.25rem;
+            height: 58px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.1s ease;
+            outline: none;
+            touch-action: manipulation;
+        }
+
+        /* Ajuste para telas muito pequenas */
+        @media (max-width: 350px) {
+            .retro-btn {
+                height: 52px;
+                font-size: 1.1rem;
+            }
+            .calc-chassis {
+                padding: 18px 14px 20px;
+            }
+        }
+
+        /* Estilo: Números (Off-white / Cinza Claro Clássico) */
+        .btn-num {
+            background: linear-gradient(180deg, #eae8e1 0%, #dcd8cf 100%);
+            color: #1f2022;
+            box-shadow: 
+                0 5px 0 #a8a49b,
+                0 7px 10px rgba(0, 0, 0, 0.35),
+                inset 0 1px 1px rgba(255, 255, 255, 0.8);
+        }
+        .btn-num:active, .btn-num.pressed {
+            transform: translateY(4px);
+            box-shadow: 
+                0 1px 0 #a8a49b,
+                0 2px 3px rgba(0, 0, 0, 0.4),
+                inset 0 1px 2px rgba(0, 0, 0, 0.1);
+            filter: brightness(0.95);
+        }
+
+        /* Estilo: Funções (Cinza Escuro Fosco) */
+        .btn-fn {
+            background: linear-gradient(180deg, #4b4e54 0%, #3a3c41 100%);
+            color: #f3f2ee;
+            font-size: 1.05rem;
+            box-shadow: 
+                0 5px 0 #202124,
+                0 7px 10px rgba(0, 0, 0, 0.35),
+                inset 0 1px 1px rgba(255, 255, 255, 0.18);
+        }
+        .btn-fn:active, .btn-fn.pressed {
+            transform: translateY(4px);
+            box-shadow: 
+                0 1px 0 #202124,
+                0 2px 3px rgba(0, 0, 0, 0.4),
+                inset 0 1px 2px rgba(0, 0, 0, 0.25);
+            filter: brightness(0.92);
+        }
+
+        /* Estilo: AC / Limpar (Laranja Vermelho Clássico Casio/Braun) */
+        .btn-ac {
+            background: linear-gradient(180deg, #e0522c 0%, #c83e1b 100%);
+            color: #ffffff;
+            font-size: 1.05rem;
+            letter-spacing: 0.04em;
+            box-shadow: 
+                0 5px 0 #8c2810,
+                0 7px 10px rgba(0, 0, 0, 0.35),
+                inset 0 1px 1px rgba(255, 255, 255, 0.35);
+        }
+        .btn-ac:active, .btn-ac.pressed {
+            transform: translateY(4px);
+            box-shadow: 
+                0 1px 0 #8c2810,
+                0 2px 3px rgba(0, 0, 0, 0.4),
+                inset 0 1px 2px rgba(0, 0, 0, 0.2);
+            filter: brightness(0.95);
+        }
+
+        /* Estilo: Operadores (Amarelo Mostarda / Laranja Braun) */
+        .btn-op {
+            background: linear-gradient(180deg, #eb9f2a 0%, #d48614 100%);
+            color: #1f1b13;
+            font-size: 1.4rem;
+            box-shadow: 
+                0 5px 0 #945a09,
+                0 7px 10px rgba(0, 0, 0, 0.35),
+                inset 0 1px 1px rgba(255, 255, 255, 0.45);
+        }
+        .btn-op:active, .btn-op.pressed {
+            transform: translateY(4px);
+            box-shadow: 
+                0 1px 0 #945a09,
+                0 2px 3px rgba(0, 0, 0, 0.4),
+                inset 0 1px 2px rgba(0, 0, 0, 0.15);
+            filter: brightness(0.95);
+        }
+
+        /* Indicador de operador ativo */
+        .btn-op.active-op {
+            filter: brightness(1.08);
+            box-shadow: 
+                0 5px 0 #945a09,
+                0 0 12px rgba(235, 159, 42, 0.5),
+                inset 0 1px 1px rgba(255, 255, 255, 0.6);
+        }
+
+        /* Botão Igual (=) em destaque */
+        .btn-eq {
+            background: linear-gradient(180deg, #3c7a57 0%, #2d6043 100%);
+            color: #ffffff;
+            font-size: 1.5rem;
+            box-shadow: 
+                0 5px 0 #1b3d2a,
+                0 7px 10px rgba(0, 0, 0, 0.35),
+                inset 0 1px 1px rgba(255, 255, 255, 0.25);
+        }
+        .btn-eq:active, .btn-eq.pressed {
+            transform: translateY(4px);
+            box-shadow: 
+                0 1px 0 #1b3d2a,
+                0 2px 3px rgba(0, 0, 0, 0.4),
+                inset 0 1px 2px rgba(0, 0, 0, 0.2);
+            filter: brightness(0.95);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Chassi Principal da Calculadora -->
+    <main class="calc-chassis" role="application" aria-label="Calculadora Retrô ET-80">
+        
+        <!-- Cabeçalho: Marca, Modelo e Painel Solar -->
+        <header class="flex items-center justify-between mb-4 px-1">
+            <div>
+                <div class="flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#e0522c] inline-block shadow-sm"></span>
+                    <h1 class="text-[#eae8e1] font-extrabold tracking-widest text-sm uppercase">ELETRÔNICA</h1>
+                </div>
+                <p class="text-[#8e9299] text-[10px] font-semibold tracking-wider uppercase mt-0.5">MODELO ET-80 • LCD</p>
+            </div>
+
+            <!-- Painel Solar Retrô -->
+            <div class="solar-panel w-24 h-8" aria-hidden="true" title="Painel Solar Decorativo">
+                <div class="solar-cell"></div>
+                <div class="solar-cell"></div>
+                <div class="solar-cell"></div>
+                <div class="solar-cell"></div>
+            </div>
+        </header>
+
+        <!-- Visor Digital LCD -->
+        <section class="lcd-bezel">
+            <div class="lcd-screen">
+                <!-- Linha superior: Indicadores de memória/erro e expressão anterior -->
+                <div class="flex items-center justify-between text-[11px] font-bold opacity-70 lcd-text h-4">
+                    <span id="lcd-status" class="tracking-widest uppercase">PRONTO</span>
+                    <span id="lcd-history" class="truncate max-w-[70%] text-right"></span>
+                </div>
+
+                <!-- Linha principal: Valor atual -->
+                <div 
+                    id="lcd-display" 
+                    class="text-right font-bold tracking-tight leading-none lcd-text overflow-hidden whitespace-nowrap"
+                    style="font-size: 2.35rem;"
+                    aria-live="polite"
+                >0</div>
+            </div>
+        </section>
+
+        <!-- Teclado Físico (Grade 4 colunas) -->
+        <section class="grid grid-cols-4 gap-3 sm:gap-3.5" aria-label="Teclado da calculadora">
+            
+            <!-- Linha 1: AC, DEL, %, ÷ -->
+            <button type="button" class="retro-btn btn-ac" data-action="clear" title="Limpar Tudo (Esc)">AC</button>
+            <button type="button" class="retro-btn btn-fn" data-action="delete" title="Apagar último dígito (Backspace)">DEL</button>
+            <button type="button" class="retro-btn btn-fn" data-action="percent" title="Porcentagem (%)">%</button>
+            <button type="button" class="retro-btn btn-op" data-action="operator" data-value="÷" title="Dividir (/)">÷</button>
+
+            <!-- Linha 2: 7, 8, 9, × -->
+            <button type="button" class="retro-btn btn-num" data-action="number" data-value="7">7</button>
+            <button type="button" class="retro-btn btn-num" data-action="number" data-value="8">8</button>
+            <button type="button" class="retro-btn btn-num" data-action="number" data-value="9">9</button>
+            <button type="button" class="retro-btn btn-op" data-action="operator" data-value="×" title="Multiplicar (*)">×</button>
+
+            <!-- Linha 3: 4, 5, 6, - -->
+            <button type="button" class="retro-btn btn-num" data-action="number" data-value="4">4</button>
+            <button type="button" class="retro-btn btn-num" data-action="number" data-value="5">5</button>
+            <button type="button" class="retro-btn btn-num" data-action="number" data-value="6">6</button>
+            <button type="button" class="retro-btn btn-op" data-action="operator" data-value="-" title="Subtrair (-)">−</button>
+
+            <!-- Linha 4: 1, 2, 3, + -->
+            <button type="button" class="retro-btn btn-num" data-action="number" data-value="1">1</button>
+            <button type="button" class="retro-btn btn-num" data-action="number" data-value="2">2</button>
+            <button type="button" class="retro-btn btn-num" data-action="number" data-value="3">3</button>
+            <button type="button" class="retro-btn btn-op" data-action="operator" data-value="+" title="Somar (+)">+</button>
+
+            <!-- Linha 5: ±, 0, ., = -->
+            <button type="button" class="retro-btn btn-fn" data-action="sign" title="Trocar Sinal">±</button>
+            <button type="button" class="retro-btn btn-num" data-action="number" data-value="0">0</button>
+            <button type="button" class="retro-btn btn-num" data-action="decimal" title="Ponto Decimal (.)">.</button>
+            <button type="button" class="retro-btn btn-eq" data-action="equals" title="Igual (Enter)">=</button>
+
+        </section>
+
+        <!-- Rodapé sutil do chassi -->
+        <footer class="mt-5 pt-3 border-t border-white/10 flex items-center justify-between text-[10px] text-[#8e9299] font-medium px-1">
+            <span>SISTEMA DECIMAL 12 DÍGITOS</span>
+            <span id="sound-toggle" class="cursor-pointer hover:text-white transition-colors" title="Alternar som de clique">SOM: LIG</span>
+        </footer>
+    </main>
+
+    <!-- Dica discreta para usuários em desktop -->
+    <p class="mt-4 text-xs text-stone-600 font-medium text-center">
+        Compatível com toque e teclado físico (números, +, -, *, /, Enter, Backspace, Esc)
+    </p>
+
+    <script>
+        (function() {
+            // Referências do DOM
+            const lcdDisplay = document.getElementById('lcd-display');
+            const lcdHistory = document.getElementById('lcd-history');
+            const lcdStatus = document.getElementById('lcd-status');
+            const soundToggle = document.getElementById('sound-toggle');
+            const buttons = document.querySelectorAll('.retro-btn');
+
+            // Estado da calculadora
+            let currentInput = '0';
+            let previousInput = '';
+            let operator = null;
+            let shouldResetScreen = false;
+            let soundEnabled = true;
+
+            // Contexto de Áudio para clique mecânico sutil retrô (sem arquivos externos)
+            let audioCtx = null;
+            function playClickSound(isHigh = false) {
+                if (!soundEnabled) return;
+                try {
+                    if (!audioCtx) {
+                        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    }
+                    if (audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(isHigh ? 520 : 340, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(90, audioCtx.currentTime + 0.035);
+                    
+                    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.035);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.04);
+                } catch (e) {
+                    // Ignora se o navegador bloquear o áudio
+                }
+            }
+
+            // Alternar som
+            soundToggle.addEventListener('click', () => {
+                soundEnabled = !soundEnabled;
+                soundToggle.textContent = soundEnabled ? 'SOM: LIG' : 'SOM: DESL';
+                if (soundEnabled) playClickSound(true);
+            });
+
+            // Ajusta o tamanho da fonte do visor conforme a quantidade de dígitos
+            function adjustFontSize(text) {
+                const len = text.length;
+                if (len <= 9) {
+                    lcdDisplay.style.fontSize = '2.35rem';
+                } else if (len <= 11) {
+                    lcdDisplay.style.fontSize = '1.95rem';
+                } else if (len <= 13) {
+                    lcdDisplay.style.fontSize = '1.65rem';
+                } else {
+                    lcdDisplay.style.fontSize = '1.35rem';
+                }
+            }
+
+            // Formata número para evitar dízimas infinitas estranhas no LCD
+            function formatNumber(num) {
+                if (!Number.isFinite(num)) return 'ERRO';
+                // Arredonda imprecisões de ponto flutuante (ex: 0.1 + 0.2)
+                let rounded = Math.round(num * 1e10) / 1e10;
+                let str = rounded.toString();
+                if (str.length > 12) {
+                    str = rounded.toExponential(6);
+                }
+                return str;
+            }
+
+            // Atualiza a tela LCD
+            function updateDisplay() {
+                lcdDisplay.textContent = currentInput;
+                adjustFontSize(currentInput);
+
+                if (previousInput && operator) {
+                    lcdHistory.textContent = `${previousInput} ${operator}`;
+                } else {
+                    lcdHistory.textContent = '';
+                }
+
+                // Destaca visualmente o operador ativo
+                document.querySelectorAll('.btn-op').forEach(btn => {
+                    if (btn.dataset.value === operator && shouldResetScreen) {
+                        btn.classList.add('active-op');
+                    } else {
+                        btn.classList.remove('active-op');
+                    }
+                });
+            }
+
+            // Limpar Tudo (AC)
+            function clearAll() {
+                currentInput = '0';
+                previousInput = '';
+                operator = null;
+                shouldResetScreen = false;
+                lcdStatus.textContent = 'PRONTO';
+                updateDisplay();
+            }
+
+            // Inserir número
+            function appendNumber(number) {
+                if (currentInput === 'ERRO') {
+                    clearAll();
+                }
+                if (shouldResetScreen) {
+                    currentInput = number;
+                    shouldResetScreen = false;
+                } else {
+                    if (currentInput.replace('-', '').replace('.', '').length >= 12) return;
+                    currentInput = currentInput === '0' ? number : currentInput + number;
+                }
+                lcdStatus.textContent = 'ENTRADA';
+                updateDisplay();
+            }
+
+            // Inserir ponto decimal
+            function appendDecimal() {
+                if (currentInput === 'ERRO') {
+                    clearAll();
+                }
+                if (shouldResetScreen) {
+                    currentInput = '0.';
+                    shouldResetScreen = false;
+                } else if (!currentInput.includes('.')) {
+                    currentInput += '.';
+                }
+                updateDisplay();
+            }
+
+            // Apagar último dígito (DEL)
+            function deleteLast() {
+                if (currentInput === 'ERRO' || shouldResetScreen) {
+                    currentInput = '0';
+                    shouldResetScreen = false;
+                } else {
+                    currentInput = currentInput.slice(0, -1);
+                    if (currentInput === '' || currentInput === '-') {
+                        currentInput = '0';
+                    }
+                }
+                updateDisplay();
+            }
+
+            // Trocar sinal (±)
+            function toggleSign() {
+                if (currentInput === '0' || currentInput === 'ERRO') return;
+                if (currentInput.startsWith('-')) {
+                    currentInput = currentInput.slice(1);
+                } else {
+                    currentInput = '-' + currentInput;
+                }
+                updateDisplay();
+            }
+
+            // Porcentagem (%)
+            function applyPercent() {
+                if (currentInput === 'ERRO') return;
+                const value = parseFloat(currentInput);
+                if (isNaN(value)) return;
+
+                if (previousInput && operator) {
+                    const prev = parseFloat(previousInput);
+                    // Comportamento clássico de calculadora: % relativo ao primeiro valor em + e -
+                    if (operator === '+' || operator === '-') {
+                        currentInput = formatNumber((prev * value) / 100);
+                    } else {
+                        currentInput = formatNumber(value / 100);
+                    }
+                } else {
+                    currentInput = formatNumber(value / 100);
+                }
+                lcdStatus.textContent = 'PERC.';
+                updateDisplay();
+            }
+
+            // Escolher operador (+, -, ×, ÷)
+            function chooseOperator(op) {
+                if (currentInput === 'ERRO') return;
+
+                if (operator !== null && !shouldResetScreen) {
+                    calculate();
+                }
+                previousInput = currentInput;
+                operator = op;
+                shouldResetScreen = true;
+                lcdStatus.textContent = 'CALC.';
+                updateDisplay();
+            }
+
+            // Executar cálculo
+            function calculate() {
+                if (operator === null || shouldResetScreen) return;
+                if (currentInput === 'ERRO') return;
+
+                const prev = parseFloat(previousInput);
+                const curr = parseFloat(currentInput);
+                let result;
+
+                switch (operator) {
+                    case '+':
+                        result = prev + curr;
+                        break;
+                    case '-':
+                        result = prev - curr;
+                        break;
+                    case '×':
+                        result = prev * curr;
+                        break;
+                    case '÷':
+                        if (curr === 0) {
+                            currentInput = 'ERRO';
+                            previousInput = '';
+                            operator = null;
+                            shouldResetScreen = true;
+                            lcdStatus.textContent = 'DIV/0';
+                            updateDisplay();
+                            return;
+                        }
+                        result = prev / curr;
+                        break;
+                    default:
+                        return;
+                }
+
+                lcdHistory.textContent = `${previousInput} ${operator} ${currentInput} =`;
+                currentInput = formatNumber(result);
+                operator = null;
+                previousInput = '';
+                shouldResetScreen = true;
+                lcdStatus.textContent = 'RESULT.';
+                
+                // Atualiza display mantendo o histórico da conta concluída
+                lcdDisplay.textContent = currentInput;
+                adjustFontSize(currentInput);
+                document.querySelectorAll('.btn-op').forEach(b => b.classList.remove('active-op'));
+            }
+
+            // Efeito visual de pressionar botão via teclado
+            function triggerButtonPressEffect(selector) {
+                const btn = document.querySelector(selector);
+                if (!btn) return;
+                btn.classList.add('pressed');
+                setTimeout(() => btn.classList.remove('pressed'), 110);
+            }
+
+            // Roteador de ações dos botões
+            buttons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const action = button.dataset.action;
+                    const value = button.dataset.value;
+
+                    playClickSound(action === 'equals' || action === 'clear');
+
+                    switch (action) {
+                        case 'number':
+                            appendNumber(value);
+                            break;
+                        case 'decimal':
+                            appendDecimal();
+                            break;
+                        case 'operator':
+                            chooseOperator(value);
+                            break;
+                        case 'equals':
+                            calculate();
+                            break;
+                        case 'clear':
+                            clearAll();
+                            break;
+                        case 'delete':
+                            deleteLast();
+                            break;
+                        case 'percent':
+                            applyPercent();
+                            break;
+                        case 'sign':
+                            toggleSign();
+                            break;
+                    }
+                });
+            });
+
+            // Suporte completo a teclado físico
+            window.addEventListener('keydown', (e) => {
+                const key = e.key;
+
+                if (key >= '0' && key <= '9') {
+                    e.preventDefault();
+                    playClickSound(false);
+                    triggerButtonPressEffect(`[data-action="number"][data-value="${key}"]`);
+                    appendNumber(key);
+                } else if (key === '.' || key === ',') {
+                    e.preventDefault();
+                    playClickSound(false);
+                    triggerButtonPressEffect('[data-action="decimal"]');
+                    appendDecimal();
+                } else if (key === '+') {
+                    e.preventDefault();
+                    playClickSound(false);
+                    triggerButtonPressEffect('[data-action="operator"][data-value="+"]');
+                    chooseOperator('+');
+                } else if (key === '-') {
+                    e.preventDefault();
+                    playClickSound(false);
+                    triggerButtonPressEffect('[data-action="operator"][data-value="-"]');
+                    chooseOperator('-');
+                } else if (key === '*' || key === 'x' || key === 'X') {
+                    e.preventDefault();
+                    playClickSound(false);
+                    triggerButtonPressEffect('[data-action="operator"][data-value="×"]');
+                    chooseOperator('×');
+                } else if (key === '/') {
+                    e.preventDefault();
+                    playClickSound(false);
+                    triggerButtonPressEffect('[data-action="operator"][data-value="÷"]');
+                    chooseOperator('÷');
+                } else if (key === 'Enter' || key === '=') {
+                    e.preventDefault();
+                    playClickSound(true);
+                    triggerButtonPressEffect('[data-action="equals"]');
+                    calculate();
+                } else if (key === 'Backspace') {
+                    e.preventDefault();
+                    playClickSound(false);
+                    triggerButtonPressEffect('[data-action="delete"]');
+                    deleteLast();
+                } else if (key === 'Escape' || key === 'Delete') {
+                    e.preventDefault();
+                    playClickSound(true);
+                    triggerButtonPressEffect('[data-action="clear"]');
+                    clearAll();
+                } else if (key === '%') {
+                    e.preventDefault();
+                    playClickSound(false);
+                    triggerButtonPressEffect('[data-action="percent"]');
+                    applyPercent();
+                }
+            });
+
+            // Inicializa o visor
+            updateDisplay();
+        })();
+    </script>
+</body>
+</html>
+```     
